@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: Kolmi Signaling Server
+  description: WebRTC signaling server for video calls
+  version: 1.0.0
+  contact:
+    name: Renaud Mathieu
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /:
+    get:
+      summary: Health check
+      description: Returns a greeting message
+      operationId: getRoot
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Successful response
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Ktor: Hello, World!"
+
+  /health:
+    get:
+      summary: Health status
+      description: Returns OK if server is healthy
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "OK"
+
+  /stats:
+    get:
+      summary: Server statistics
+      description: Returns current server statistics including active rooms and participants
+      operationId: getStats
+      tags:
+        - Monitoring
+      responses:
+        '200':
+          description: Statistics response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+
+  /signaling/{roomId}:
+    get:
+      summary: WebSocket signaling endpoint
+      description: |
+        WebSocket endpoint for WebRTC signaling.
+
+        **Message Types:**
+        - `join` - Join a room
+        - `offer` - Send SDP offer
+        - `answer` - Send SDP answer
+        - `ice-candidate` - Send ICE candidate
+        - `leave` - Leave room
+      operationId: signalingWebSocket
+      tags:
+        - Signaling
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          description: Room identifier
+          schema:
+            type: string
+            example: "my-room"
+      responses:
+        '101':
+          description: Switching Protocols (WebSocket upgrade)
+
+components:
+  schemas:
+    Stats:
+      type: object
+      properties:
+        activeRooms:
+          type: integer
+          description: Number of active rooms
+          example: 5
+        totalParticipants:
+          type: integer
+          description: Total number of connected participants
+          example: 12
+        rooms:
+          type: array
+          description: List of rooms with participant counts
+          items:
+            $ref: '#/components/schemas/RoomInfo'
+
+    RoomInfo:
+      type: object
+      properties:
+        roomId:
+          type: string
+          description: Room identifier
+          example: "my-room"
+        participants:
+          type: integer
+          description: Number of participants in this room
+          example: 2
+
+    SignalingMessage:
+      type: object
+      discriminator:
+        propertyName: type
+      properties:
+        type:
+          type: string
+          enum: [join, offer, answer, ice-candidate, leave, user-joined, user-left, error]
+      required:
+        - type
