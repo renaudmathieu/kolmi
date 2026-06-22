@@ -35,3 +35,6 @@ plugins {
 include(":composeApp")
 include(":server")
 include(":shared")
+include(":androidApp")
+include(":desktopApp")
+include(":webApp")
